@@ -1,0 +1,38 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Проверка домена · Site Checker</title>
+  <link rel="stylesheet" href="{% static 'checker/style.css' %}">
+</head>
+<body>
+  <main>
+    <header>
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/>
+      </svg>
+      Site Checker
+    </header>
+    <h1>Проверка домена</h1>
+    <p>Проверьте формат адреса и посмотрите, как домен записывается в DNS.</p>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.address.label_tag }}
+      <div class="row">{{ form.address }}<button>Проверить</button></div>
+      {{ form.address.errors }}
+    </form>
+    {% if host %}
+      <section>
+        <h2>Формат корректен</h2>
+        <dl>
+          <dt>Домен</dt><dd><bdi>{{ display_host }}</bdi></dd>
+          <dt>ASCII</dt><dd><code>{{ host }}</code></dd>
+        </dl>
+      </section>
+    {% endif %}
+    <footer>Проверяем только формат. Запросы к сайту и DNS не отправляются.</footer>
+  </main>
+</body>
+</html>
