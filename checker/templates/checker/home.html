@@ -16,7 +16,7 @@
       Site Checker
     </header>
     <h1>Проверка домена</h1>
-    <p>Проверьте формат адреса и посмотрите, как домен записывается в DNS.</p>
+    <p>Узнайте, какие IPv4- и IPv6-адреса указаны для домена в DNS.</p>
     <form method="post">
       {% csrf_token %}
       {{ form.address.label_tag }}
@@ -25,14 +25,24 @@
     </form>
     {% if host %}
       <section>
-        <h2>Формат корректен</h2>
+        <h2>Домен и IP-адреса</h2>
         <dl>
           <dt>Домен</dt><dd><bdi>{{ display_host }}</bdi></dd>
           <dt>ASCII</dt><dd><code>{{ host }}</code></dd>
+          {% for record in records %}
+            <dt>{{ record.label }}</dt>
+            <dd>
+              {% for ip in record.addresses %}
+                <code>{{ ip }}</code>{% if not forloop.last %}<br>{% endif %}
+              {% empty %}
+                {{ record.message }}
+              {% endfor %}
+            </dd>
+          {% endfor %}
         </dl>
       </section>
     {% endif %}
-    <footer>Проверяем только формат. Запросы к сайту и DNS не отправляются.</footer>
+    <footer>DNS-сервер получает только имя домена. К самому сайту мы не подключаемся.</footer>
   </main>
 </body>
 </html>

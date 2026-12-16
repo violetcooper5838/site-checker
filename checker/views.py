@@ -2,6 +2,7 @@ import idna
 from django.shortcuts import render
 from django.views.decorators.http import require_http_methods
 
+from .addresses import lookup_addresses
 from .forms import DomainForm
 
 
@@ -12,6 +13,7 @@ def home(request):
     if form.is_valid():
         host = form.cleaned_data["address"]
         context.update(host=host, display_host=idna.decode(host))
+        context["records"] = lookup_addresses(host)
         # Avoid echoing a URL's query string or fragment in the result.
         context["form"] = DomainForm(initial={"address": host})
     return render(request, "checker/home.html", context)

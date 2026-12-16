@@ -1,6 +1,12 @@
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import dns.exception
+import dns.resolver
 from django.test import Client, SimpleTestCase
 from django.urls import reverse
 
+from .addresses import lookup_addresses
 from .forms import DomainForm
 
 
@@ -33,19 +39,62 @@ class HomeTests(SimpleTestCase):
     def test_home(self):
         response = self.client.get(reverse("home"))
         self.assertContains(response, "Проверка домена")
-        self.assertNotContains(response, "Формат корректен")
+        self.assertNotContains(response, "Домен и IP-адреса")
 
-    def test_idn_result(self):
+    @patch("checker.addresses.dns.resolver.resolve")
+    def test_idn_result(self, resolve):
+        resolve.side_effect = [
+            [SimpleNamespace(address="192.0.2.1")],
+            [SimpleNamespace(address="2001:db8::1")],
+        ]
         response = self.client.post(reverse("home"), {"address": "https://Пример.РФ/path?key=query-marker-456"})
         self.assertContains(response, "пример.рф")
         self.assertContains(response, "xn--e1afmkfd.xn--p1ai")
         self.assertNotContains(response, "query-marker-456")
 
-    def test_error(self):
+        self.assertContains(response, "192.0.2.1")
+        self.assertContains(response, "2001:db8::1")
+        self.assertEqual(len(resolve.call_args_list), 2)
+        for call, kind in zip(resolve.call_args_list, ("A", "AAAA")):
+            self.assertEqual(call.args, ("xn--e1afmkfd.xn--p1ai", kind))
+            self.assertFalse(call.kwargs["search"])
+
+    @patch("checker.views.lookup_addresses")
+    def test_error(self, lookup):
         response = self.client.post(reverse("home"), {"address": "no-domain"})
+        lookup.assert_not_called()
         self.assertContains(response, "Введите домен")
-        self.assertNotContains(response, "Формат корректен")
+        self.assertNotContains(response, "Домен и IP-адреса")
 
     def test_post_requires_csrf_token(self):
         response = Client(enforce_csrf_checks=True).post(reverse("home"), {"address": "example.org"})
         self.assertEqual(response.status_code, 403)
+
+
+@patch("checker.addresses.dns.resolver.resolve")
+class AddressTests(SimpleTestCase):
+    def test_multiple_addresses_and_missing_ipv6(self, resolve):
+        resolve.side_effect = [
+            [SimpleNamespace(address=f"192.0.2.{n}") for n in (2, 1, 2)],
+            dns.resolver.NoAnswer(),
+        ]
+        ipv4, ipv6 = lookup_addresses("example.org")
+        self.assertEqual(ipv4.addresses, ("192.0.2.1", "192.0.2.2"))
+        self.assertEqual(ipv6.message, "Записи нет")
+
+    def test_missing_name_stops_lookup(self, resolve):
+        resolve.side_effect = dns.resolver.NXDOMAIN()
+        result = lookup_addresses("example.invalid")
+        self.assertEqual(result[0].message, "Имя не найдено в DNS")
+        resolve.assert_called_once()
+
+    def test_timeout_keeps_other_result(self, resolve):
+        resolve.side_effect = [dns.exception.Timeout(), [SimpleNamespace(address="2001:db8::1")]]
+        ipv4, ipv6 = lookup_addresses("example.org")
+        self.assertEqual(ipv4.message, "Время ожидания истекло")
+        self.assertEqual(ipv6.addresses, ("2001:db8::1",))
+
+    def test_resolver_failure(self, resolve):
+        resolve.side_effect = dns.resolver.NoNameservers()
+        result = lookup_addresses("example.org")
+        self.assertEqual([r.message for r in result], ["Ошибка запроса DNS"] * 2)
