@@ -64,7 +64,21 @@ class HomeTests(SimpleTestCase):
         response = self.client.post(reverse("home"), {"address": "no-domain"})
         lookup.assert_not_called()
         self.assertContains(response, "Введите домен")
+        self.assertContains(response, 'value="no-domain"')
         self.assertNotContains(response, "Домен и IP-адреса")
+
+    @patch("checker.views.lookup_addresses")
+    def test_rejected_links_do_not_echo_private_data(self, lookup):
+        for value in (
+            "https://user:private-marker@example.org/",
+            "https://bad..example.org/path?key=private-marker",
+            "https://broken:bad/path#private-marker",
+        ):
+            with self.subTest(value=value):
+                response = self.client.post(reverse("home"), {"address": value})
+                self.assertContains(response, "Введите домен")
+                self.assertNotContains(response, "private-marker")
+        lookup.assert_not_called()
 
     def test_post_requires_csrf_token(self):
         response = Client(enforce_csrf_checks=True).post(reverse("home"), {"address": "example.org"})
@@ -81,6 +95,15 @@ class AddressTests(SimpleTestCase):
         ipv4, ipv6 = lookup_addresses("example.org")
         self.assertEqual(ipv4.addresses, ("192.0.2.1", "192.0.2.2"))
         self.assertEqual(ipv6.message, "Записи нет")
+
+    def test_addresses_sorted_numerically(self, resolve):
+        resolve.side_effect = [
+            [SimpleNamespace(address=f"192.0.2.{n}") for n in (10, 2)],
+            [SimpleNamespace(address=f"2001:db8::{n}") for n in (10, 2)],
+        ]
+        ipv4, ipv6 = lookup_addresses("example.org")
+        self.assertEqual(ipv4.addresses, ("192.0.2.2", "192.0.2.10"))
+        self.assertEqual(ipv6.addresses, ("2001:db8::2", "2001:db8::10"))
 
     def test_missing_name_stops_lookup(self, resolve):
         resolve.side_effect = dns.resolver.NXDOMAIN()

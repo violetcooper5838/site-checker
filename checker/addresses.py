@@ -1,6 +1,7 @@
 """Look up address records for one validated ASCII domain."""
 
 from dataclasses import dataclass
+from ipaddress import ip_address
 
 import dns.exception
 import dns.resolver
@@ -28,6 +29,6 @@ def lookup_addresses(host: str) -> list[AddressResult]:
         except (dns.exception.DNSException, OSError):
             results.append(AddressResult(label, message="Ошибка запроса DNS"))
         else:
-            addresses = tuple(sorted({record.address for record in answer}))
+            addresses = tuple(sorted({record.address for record in answer}, key=ip_address))
             results.append(AddressResult(label, addresses))
     return results

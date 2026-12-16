@@ -4,11 +4,19 @@ import idna
 from django import forms
 
 
+class AddressInput(forms.TextInput):
+    def format_value(self, value):
+        # Keep simple typos editable, but never redisplay a URL with private parts.
+        if value and any(char in value for char in "/@?#:\\"):
+            return None
+        return super().format_value(value)
+
+
 class DomainForm(forms.Form):
     address = forms.CharField(
         label="Домен или ссылка",
         max_length=2048,
-        widget=forms.TextInput(attrs={
+        widget=AddressInput(attrs={
             "placeholder": "example.org",
             "autocapitalize": "none",
             "spellcheck": "false",
