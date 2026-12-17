@@ -22,3 +22,6 @@ footer { margin-top: 16px; font-size: 14px; }
   .row { flex-direction: column; }
   form, section { padding: 16px; }
 }
+dd small { display: block; color: #506275; font-size: 14px; }
+.source { margin-top: 20px; font-size: 13px; }
+.source a { color: #1354bd; }

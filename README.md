@@ -40,3 +40,13 @@ A (IPv4) и AAAA (IPv6). В запрос уходит только имя хос
 ```sh
 python manage.py test
 ```
+
+## Страна IP-адреса
+
+Для локальной проверки скачайте [DB-IP Country Lite](https://db-ip.com/db/download/ip-to-country-lite)
+в формате MMDB, распакуйте gzip и сохраните файл как `data/country.mmdb` в корне проекта.
+Обновляйте базу заменой файла. Приложение не передаёт IP сторонним сервисам.
+Без базы проверка DNS продолжит работать.
+
+Данные [DB-IP](https://db-ip.com/) распространяются по [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Сами базы в репозиторий не входят.

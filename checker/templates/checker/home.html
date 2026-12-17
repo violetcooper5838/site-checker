@@ -16,7 +16,7 @@
       Site Checker
     </header>
     <h1>Проверка домена</h1>
-    <p>Узнайте, какие IPv4- и IPv6-адреса указаны для домена в DNS.</p>
+    <p>Проверьте IP-адреса домена и узнайте их страну.</p>
     <form method="post">
       {% csrf_token %}
       {{ form.address.label_tag }}
@@ -32,14 +32,16 @@
           {% for record in records %}
             <dt>{{ record.label }}</dt>
             <dd>
-              {% for ip in record.addresses %}
-                <code>{{ ip }}</code>{% if not forloop.last %}<br>{% endif %}
-              {% empty %}
+              {% if record.ip %}
+                <code>{{ record.ip }}</code>
+                <small>{{ record.country|default:"Страна неизвестна" }}</small>
+              {% else %}
                 {{ record.message }}
-              {% endfor %}
+              {% endif %}
             </dd>
           {% endfor %}
         </dl>
+        <p class="source">Страна указана приблизительно. <a href="https://db-ip.com/">IP Geolocation by DB-IP</a></p>
       </section>
     {% endif %}
     <footer>DNS-сервер получает только имя домена. К самому сайту мы не подключаемся.</footer>
