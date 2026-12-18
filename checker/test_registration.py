@@ -1,0 +1,60 @@
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
+
+import requests
+from django.test import SimpleTestCase
+
+from .registration import BOOTSTRAP, lookup_registration, registry_urls
+
+
+@patch("checker.registration.fetch_json")
+class RegistrationTests(SimpleTestCase):
+    def setUp(self):
+        registry_urls.cache_clear()
+        self.addCleanup(registry_urls.cache_clear)
+        self.index = {"services": [[["uk"], ["https://registry.example/"]]]}
+
+    def test_domain_age_and_registrar(self, fetch):
+        registered = datetime.now(timezone.utc).date() - timedelta(days=500)
+        fetch.side_effect = [self.index, {
+            "ldhName": "EXAMPLE.CO.UK",
+            "events": [
+                {"eventAction": "registration", "eventDate": f"{registered}T00:00:00Z"},
+                {"eventAction": "expiration", "eventDate": "2030-07-01T01:00:00+02:00"},
+            ],
+            "entities": [
+                {"roles": ["registrant"], "vcardArray": ["vcard", [["fn", {}, "text", "Private"]]]},
+                {"roles": ["registrar"], "vcardArray": ["vcard", [["fn", {}, "text", "Registry Ltd"]]]},
+            ],
+        }]
+        info = lookup_registration("shop.example.co.uk")
+        self.assertEqual(fetch.call_args_list[0].args, (BOOTSTRAP,))
+        fetch.assert_called_with("https://registry.example/domain/example.co.uk")
+        self.assertEqual(info["registrar"], "Registry Ltd")
+        self.assertEqual(info["age_days"], 500)
+        self.assertEqual(info["expires"].isoformat(), "2030-06-30")
+
+    def test_unknown_suffix(self, fetch):
+        self.assertIn("error", lookup_registration("host.invalid"))
+        fetch.assert_not_called()
+
+    def test_missing_service(self, fetch):
+        fetch.return_value = self.index
+        self.assertIn("error", lookup_registration("example.org"))
+        fetch.assert_called_once()
+
+    def test_invalid_date(self, fetch):
+        fetch.side_effect = [self.index, {"ldhName": "example.uk", "events": [
+            {"eventAction": "registration", "eventDate": "unknown"},
+        ]}]
+        info = lookup_registration("example.uk")
+        self.assertIsNone(info["age_days"])
+        self.assertIsNone(info["registrar"])
+
+    def test_timeout(self, fetch):
+        fetch.side_effect = requests.Timeout()
+        self.assertIn("error", lookup_registration("example.uk"))
+
+    def test_wrong_domain(self, fetch):
+        fetch.side_effect = [self.index, {"ldhName": "other.uk"}]
+        self.assertIn("error", lookup_registration("example.uk"))
