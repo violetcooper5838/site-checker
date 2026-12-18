@@ -16,7 +16,7 @@
       Site Checker
     </header>
     <h1>Проверка домена</h1>
-    <p>Узнайте IP-адреса домена, страну и оператора сети.</p>
+    <p>Узнайте возраст домена, регистратора, IP-адреса и оператора сети.</p>
     <form method="post">
       {% csrf_token %}
       {{ form.address.label_tag }}
@@ -24,6 +24,21 @@
       {{ form.address.errors }}
     </form>
     {% if host %}
+      <section>
+        <h2>Регистрация домена</h2>
+        {% if registration.domain %}<p><code>{{ registration.domain }}</code></p>{% endif %}
+        {% if registration.error %}
+          <p>{{ registration.error }}</p>
+        {% else %}
+          <dl>
+            <dt>Дата регистрации</dt><dd>{{ registration.created|date:"d.m.Y"|default:"Нет данных" }}</dd>
+            <dt>Возраст в днях</dt><dd>{{ registration.age_days|default_if_none:"Нет данных" }}</dd>
+            <dt>Регистратор</dt><dd>{{ registration.registrar|default:"Нет данных" }}</dd>
+            <dt>Срок до</dt><dd>{{ registration.expires|date:"d.m.Y"|default:"Нет данных" }}</dd>
+          </dl>
+          <p class="source">По данным реестра RDAP. Даты указаны по UTC.</p>
+        {% endif %}
+      </section>
       <section>
         <h2>Домен и IP-адреса</h2>
         <dl>
@@ -45,7 +60,7 @@
         <p class="source">Страна указана приблизительно. Для сайтов за CDN может отображаться сеть CDN. <a href="https://db-ip.com/">IP Geolocation by DB-IP</a></p>
       </section>
     {% endif %}
-    <footer>DNS-сервер получает только имя домена. К самому сайту мы не подключаемся.</footer>
+    <footer>DNS получает имя хоста, реестр RDAP — основной домен. Путь и параметры ссылки не передаются.</footer>
   </main>
 </body>
 </html>

@@ -28,7 +28,8 @@ class GeoTests(SimpleTestCase):
         self.assertIsNone(rows[1]["country"])
 
     @patch("checker.geo.maxminddb.open_database")
-    def test_operator_available_without_country(self, open_db):
+    @patch("checker.views.lookup_registration", return_value={})
+    def test_operator_available_without_country(self, registration, open_db):
         database = open_db.return_value
         database.__enter__.return_value.get.return_value = {
             "autonomous_system_number": 64500,

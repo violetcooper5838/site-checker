@@ -42,12 +42,14 @@ class HomeTests(SimpleTestCase):
         self.assertNotContains(response, "Домен и IP-адреса")
 
     @patch("checker.addresses.dns.resolver.resolve")
-    def test_idn_result(self, resolve):
+    @patch("checker.views.lookup_registration", return_value={})
+    def test_idn_result(self, registration, resolve):
         resolve.side_effect = [
             [SimpleNamespace(address="192.0.2.1")],
             [SimpleNamespace(address="2001:db8::1")],
         ]
         response = self.client.post(reverse("home"), {"address": "https://Пример.РФ/path?key=query-marker-456"})
+        registration.assert_called_once_with("xn--e1afmkfd.xn--p1ai")
         self.assertContains(response, "пример.рф")
         self.assertContains(response, "xn--e1afmkfd.xn--p1ai")
         self.assertNotContains(response, "query-marker-456")
