@@ -50,3 +50,10 @@ python manage.py test
 
 Данные [DB-IP](https://db-ip.com/) распространяются по [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Сами базы в репозиторий не входят.
+
+## Оператор сети и ASN
+
+Скачайте [DB-IP ASN Lite](https://db-ip.com/db/download/ip-to-asn-lite) в формате MMDB
+и распакуйте в `data/asn.mmdb`. Базы страны и ASN работают независимо.
+ASN обозначает автономную систему сети. Если домен использует CDN, оператор сети
+может отличаться от хостинг-провайдера сайта.

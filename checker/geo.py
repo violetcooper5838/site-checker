@@ -27,16 +27,20 @@ def describe_addresses(records):
                 public.add(ip)
 
     countries = read_records("country.mmdb", public)
+    networks = read_records("asn.mmdb", public)
     rows = []
     for record in records:
         if record.message:
             rows.append({"label": record.label, "message": record.message})
         for ip in record.addresses:
             country = countries.get(ip, {}).get("country", {})
+            network = networks.get(ip, {})
             names = country.get("names", {})
             rows.append({
                 "label": record.label,
                 "ip": ip,
+                "asn": network.get("autonomous_system_number"),
+                "operator": network.get("autonomous_system_organization"),
                 "country": names.get("ru") or names.get("en") or country.get("iso_code"),
             })
     return rows

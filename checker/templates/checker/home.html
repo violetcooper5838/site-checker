@@ -16,7 +16,7 @@
       Site Checker
     </header>
     <h1>Проверка домена</h1>
-    <p>Проверьте IP-адреса домена и узнайте их страну.</p>
+    <p>Узнайте IP-адреса домена, страну и оператора сети.</p>
     <form method="post">
       {% csrf_token %}
       {{ form.address.label_tag }}
@@ -35,13 +35,14 @@
               {% if record.ip %}
                 <code>{{ record.ip }}</code>
                 <small>{{ record.country|default:"Страна неизвестна" }}</small>
+                <small>{{ record.operator|default:"Оператор неизвестен" }}{% if record.asn %} · AS{{ record.asn }}{% endif %}</small>
               {% else %}
                 {{ record.message }}
               {% endif %}
             </dd>
           {% endfor %}
         </dl>
-        <p class="source">Страна указана приблизительно. <a href="https://db-ip.com/">IP Geolocation by DB-IP</a></p>
+        <p class="source">Страна указана приблизительно. Для сайтов за CDN может отображаться сеть CDN. <a href="https://db-ip.com/">IP Geolocation by DB-IP</a></p>
       </section>
     {% endif %}
     <footer>DNS-сервер получает только имя домена. К самому сайту мы не подключаемся.</footer>

@@ -14,7 +14,8 @@ class GeoTests(SimpleTestCase):
         rows = describe_addresses([AddressResult("IPv4", ("8.8.8.8", "10.0.0.1"))])
         self.assertEqual(rows[0]["country"], "США")
         self.assertIsNone(rows[1]["country"])
-        reader.get.assert_called_once_with("8.8.8.8")
+        self.assertEqual(open_db.call_count, 2)
+        self.assertEqual([c.args for c in reader.get.call_args_list], [("8.8.8.8",)] * 2)
 
     @patch("checker.geo.maxminddb.open_database", side_effect=FileNotFoundError)
     def test_missing_database_preserves_dns(self, open_db):
@@ -25,3 +26,18 @@ class GeoTests(SimpleTestCase):
         self.assertEqual(rows[0]["message"], "Записи нет")
         self.assertEqual(rows[1]["ip"], "2606:4700:4700::1111")
         self.assertIsNone(rows[1]["country"])
+
+    @patch("checker.geo.maxminddb.open_database")
+    def test_operator_available_without_country(self, open_db):
+        database = open_db.return_value
+        database.__enter__.return_value.get.return_value = {
+            "autonomous_system_number": 64500,
+            "autonomous_system_organization": "Example Network",
+        }
+        open_db.side_effect = [FileNotFoundError(), database]
+        with patch("checker.views.lookup_addresses", return_value=[
+            AddressResult("IPv4", ("8.8.8.8",))
+        ]):
+            response = self.client.post("/", {"address": "example.org"})
+        self.assertContains(response, "Страна неизвестна")
+        self.assertContains(response, "Example Network · AS64500")
