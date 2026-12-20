@@ -38,8 +38,8 @@ class DomainFormTests(SimpleTestCase):
 class HomeTests(SimpleTestCase):
     def test_home(self):
         response = self.client.get(reverse("home"))
-        self.assertContains(response, "Проверка домена")
-        self.assertNotContains(response, "Домен и IP-адреса")
+        self.assertContains(response, "Domain lookup")
+        self.assertNotContains(response, "Host and IP addresses")
 
     @patch("checker.addresses.dns.resolver.resolve")
     @patch("checker.views.lookup_registration", return_value={})
@@ -65,9 +65,9 @@ class HomeTests(SimpleTestCase):
     def test_error(self, lookup):
         response = self.client.post(reverse("home"), {"address": "no-domain"})
         lookup.assert_not_called()
-        self.assertContains(response, "Введите домен")
+        self.assertContains(response, "Enter a domain")
         self.assertContains(response, 'value="no-domain"')
-        self.assertNotContains(response, "Домен и IP-адреса")
+        self.assertNotContains(response, "Host and IP addresses")
 
     @patch("checker.views.lookup_addresses")
     def test_rejected_links_do_not_echo_private_data(self, lookup):
@@ -78,9 +78,14 @@ class HomeTests(SimpleTestCase):
         ):
             with self.subTest(value=value):
                 response = self.client.post(reverse("home"), {"address": value})
-                self.assertContains(response, "Введите домен")
+                self.assertContains(response, "Enter a domain")
                 self.assertNotContains(response, "private-marker")
         lookup.assert_not_called()
+
+    def test_required_field_is_in_english(self):
+        response = self.client.post(reverse("home"), {"address": ""})
+        self.assertContains(response, 'lang="en"')
+        self.assertContains(response, "This field is required.")
 
     def test_post_requires_csrf_token(self):
         response = Client(enforce_csrf_checks=True).post(reverse("home"), {"address": "example.org"})
@@ -96,7 +101,7 @@ class AddressTests(SimpleTestCase):
         ]
         ipv4, ipv6 = lookup_addresses("example.org")
         self.assertEqual(ipv4.addresses, ("192.0.2.1", "192.0.2.2"))
-        self.assertEqual(ipv6.message, "Записи нет")
+        self.assertEqual(ipv6.message, "No record")
 
     def test_addresses_sorted_numerically(self, resolve):
         resolve.side_effect = [
@@ -110,16 +115,16 @@ class AddressTests(SimpleTestCase):
     def test_missing_name_stops_lookup(self, resolve):
         resolve.side_effect = dns.resolver.NXDOMAIN()
         result = lookup_addresses("example.invalid")
-        self.assertEqual(result[0].message, "Имя не найдено в DNS")
+        self.assertEqual(result[0].message, "Name not found in DNS")
         resolve.assert_called_once()
 
     def test_timeout_keeps_other_result(self, resolve):
         resolve.side_effect = [dns.exception.Timeout(), [SimpleNamespace(address="2001:db8::1")]]
         ipv4, ipv6 = lookup_addresses("example.org")
-        self.assertEqual(ipv4.message, "Время ожидания истекло")
+        self.assertEqual(ipv4.message, "DNS request timed out")
         self.assertEqual(ipv6.addresses, ("2001:db8::1",))
 
     def test_resolver_failure(self, resolve):
         resolve.side_effect = dns.resolver.NoNameservers()
         result = lookup_addresses("example.org")
-        self.assertEqual([r.message for r in result], ["Ошибка запроса DNS"] * 2)
+        self.assertEqual([r.message for r in result], ["DNS lookup failed"] * 2)

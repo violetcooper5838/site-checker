@@ -14,7 +14,7 @@ class AddressInput(forms.TextInput):
 
 class DomainForm(forms.Form):
     address = forms.CharField(
-        label="Домен или ссылка",
+        label="Domain or URL",
         max_length=2048,
         widget=AddressInput(attrs={
             "placeholder": "example.org",
@@ -25,7 +25,7 @@ class DomainForm(forms.Form):
 
     def clean_address(self):
         value = self.cleaned_data["address"]
-        invalid = forms.ValidationError("Введите домен или ссылку HTTP(S), например example.org.")
+        invalid = forms.ValidationError("Enter a domain or an HTTP(S) URL, such as example.org.")
         if any(c.isspace() for c in value) or "\\" in value:
             raise invalid
         if not value.lower().startswith(("http://", "https://", "//")):

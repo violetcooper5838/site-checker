@@ -62,12 +62,12 @@ def registrar_name(data):
 def lookup_registration(host):
     domain = extract(host).top_domain_under_public_suffix
     if not domain:
-        return {"error": "Не удалось определить регистрируемый домен."}
+        return {"error": "Could not identify the registrable domain."}
     result = {"domain": domain}
     try:
         base = registry_urls().get(domain.rsplit(".", 1)[1])
         if not base:
-            return {**result, "error": "Для этой зоны в IANA нет сервера RDAP с HTTPS."}
+            return {**result, "error": "IANA lists no HTTPS RDAP server for this extension."}
         data = fetch_json(f"{base}/domain/{domain}")
         if str(data.get("ldhName")).lower().rstrip(".") != domain:
             raise ValueError("Unexpected domain")
@@ -80,5 +80,5 @@ def lookup_registration(host):
             registrar=registrar_name(data),
         )
     except (requests.RequestException, ValueError, TypeError, AttributeError):
-        return {**result, "error": "Не удалось получить сведения из реестра RDAP."}
+        return {**result, "error": "Could not retrieve registration details from the RDAP registry."}
     return result

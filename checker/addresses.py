@@ -20,14 +20,14 @@ def lookup_addresses(host: str) -> list[AddressResult]:
         try:
             answer = dns.resolver.resolve(host, record_type, lifetime=2.0, search=False)
         except dns.resolver.NXDOMAIN:
-            results.append(AddressResult(label, message="Имя не найдено в DNS"))
+            results.append(AddressResult(label, message="Name not found in DNS"))
             break
         except dns.resolver.NoAnswer:
-            results.append(AddressResult(label, message="Записи нет"))
+            results.append(AddressResult(label, message="No record"))
         except dns.exception.Timeout:
-            results.append(AddressResult(label, message="Время ожидания истекло"))
+            results.append(AddressResult(label, message="DNS request timed out"))
         except (dns.exception.DNSException, OSError):
-            results.append(AddressResult(label, message="Ошибка запроса DNS"))
+            results.append(AddressResult(label, message="DNS lookup failed"))
         else:
             addresses = tuple(sorted({record.address for record in answer}, key=ip_address))
             results.append(AddressResult(label, addresses))

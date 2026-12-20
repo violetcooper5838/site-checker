@@ -41,6 +41,6 @@ def describe_addresses(records):
                 "ip": ip,
                 "asn": network.get("autonomous_system_number"),
                 "operator": network.get("autonomous_system_organization"),
-                "country": names.get("ru") or names.get("en") or country.get("iso_code"),
+                "country": names.get("en") or country.get("iso_code"),
             })
     return rows

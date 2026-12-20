@@ -72,8 +72,8 @@ class RegistrationViewTests(SimpleTestCase):
     def test_dns_survives_registry_error(self, registration, addresses):
         from .addresses import AddressResult
 
-        registration.return_value = {"error": "Реестр недоступен"}
+        registration.return_value = {"error": "Registry unavailable"}
         addresses.return_value = [AddressResult("IPv4", ("192.0.2.1",))]
         response = self.client.post("/", {"address": "example.org"})
-        self.assertContains(response, "Реестр недоступен")
+        self.assertContains(response, "Registry unavailable")
         self.assertContains(response, "192.0.2.1")

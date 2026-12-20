@@ -1,10 +1,10 @@
 {% load static %}
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Проверка домена · Site Checker</title>
+  <title>Domain lookup · Site Checker</title>
   <link rel="stylesheet" href="{% static 'checker/style.css' %}">
 </head>
 <body>
@@ -15,52 +15,52 @@
       </svg>
       Site Checker
     </header>
-    <h1>Проверка домена</h1>
-    <p>Узнайте возраст домена, регистратора, IP-адреса и оператора сети.</p>
+    <h1>Domain lookup</h1>
+    <p>Check a domain’s age, registrar, IP addresses and network operators.</p>
     <form method="post">
       {% csrf_token %}
       {{ form.address.label_tag }}
-      <div class="row">{{ form.address }}<button>Проверить</button></div>
+      <div class="row">{{ form.address }}<button>Check</button></div>
       {{ form.address.errors }}
     </form>
     {% if host %}
       <section>
-        <h2>Регистрация домена</h2>
+        <h2>Domain registration</h2>
         {% if registration.domain %}<p><code>{{ registration.domain }}</code></p>{% endif %}
         {% if registration.error %}
           <p>{{ registration.error }}</p>
         {% else %}
           <dl>
-            <dt>Дата регистрации</dt><dd>{{ registration.created|date:"d.m.Y"|default:"Нет данных" }}</dd>
-            <dt>Возраст в днях</dt><dd>{{ registration.age_days|default_if_none:"Нет данных" }}</dd>
-            <dt>Регистратор</dt><dd>{{ registration.registrar|default:"Нет данных" }}</dd>
-            <dt>Срок до</dt><dd>{{ registration.expires|date:"d.m.Y"|default:"Нет данных" }}</dd>
+            <dt>Registered on</dt><dd>{{ registration.created|date:"Y-m-d"|default:"Unavailable" }}</dd>
+            <dt>Age in days</dt><dd>{{ registration.age_days|default_if_none:"Unavailable" }}</dd>
+            <dt>Registrar</dt><dd>{{ registration.registrar|default:"Unavailable" }}</dd>
+            <dt>Expires on</dt><dd>{{ registration.expires|date:"Y-m-d"|default:"Unavailable" }}</dd>
           </dl>
-          <p class="source">По данным реестра RDAP. Даты указаны по UTC.</p>
+          <p class="source">Registration data comes from RDAP. All dates use UTC.</p>
         {% endif %}
       </section>
       <section>
-        <h2>Домен и IP-адреса</h2>
+        <h2>Host and IP addresses</h2>
         <dl>
-          <dt>Домен</dt><dd><bdi>{{ display_host }}</bdi></dd>
+          <dt>Host</dt><dd><bdi>{{ display_host }}</bdi></dd>
           <dt>ASCII</dt><dd><code>{{ host }}</code></dd>
           {% for record in records %}
             <dt>{{ record.label }}</dt>
             <dd>
               {% if record.ip %}
                 <code>{{ record.ip }}</code>
-                <small>{{ record.country|default:"Страна неизвестна" }}</small>
-                <small>{{ record.operator|default:"Оператор неизвестен" }}{% if record.asn %} · AS{{ record.asn }}{% endif %}</small>
+                <small>{{ record.country|default:"Country unknown" }}</small>
+                <small>{{ record.operator|default:"Network operator unknown" }}{% if record.asn %} · AS{{ record.asn }}{% endif %}</small>
               {% else %}
                 {{ record.message }}
               {% endif %}
             </dd>
           {% endfor %}
         </dl>
-        <p class="source">Страна указана приблизительно. Для сайтов за CDN может отображаться сеть CDN. <a href="https://db-ip.com/">IP Geolocation by DB-IP</a></p>
+        <p class="source">Country estimates are approximate. Sites using a CDN may show its network instead of the hosting provider’s. <a href="https://db-ip.com/">IP Geolocation by DB-IP</a></p>
       </section>
     {% endif %}
-    <footer>DNS получает имя хоста, реестр RDAP — основной домен. Путь и параметры ссылки не передаются.</footer>
+    <footer>DNS receives the hostname. RDAP receives the registrable domain. Neither receives the URL path or query string.</footer>
   </main>
 </body>
 </html>
