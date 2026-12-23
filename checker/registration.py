@@ -59,6 +59,19 @@ def registrar_name(data):
     return None
 
 
+def expiry_label(expires, today):
+    """Describe the reported UTC date without inferring registration status."""
+    if expires is None:
+        return ""
+    days = (expires - today).days
+    if days == 0:
+        return "Today"
+    unit = "day" if abs(days) == 1 else "days"
+    if days < 0:
+        return f"{-days} {unit} ago"
+    return f"{days} {unit} left"
+
+
 def lookup_registration(host):
     domain = extract(host).top_domain_under_public_suffix
     if not domain:
@@ -72,11 +85,13 @@ def lookup_registration(host):
         if str(data.get("ldhName")).lower().rstrip(".") != domain:
             raise ValueError("Unexpected domain")
         created = event_date(data, "registration")
+        expires = event_date(data, "expiration")
         today = datetime.now(timezone.utc).date()
         result.update(
             created=created,
             age_days=(today - created).days if created and created <= today else None,
-            expires=event_date(data, "expiration"),
+            expires=expires,
+            expiry_label=expiry_label(expires, today),
             registrar=registrar_name(data),
         )
     except (requests.RequestException, ValueError, TypeError, AttributeError):

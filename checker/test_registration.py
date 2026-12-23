@@ -1,10 +1,24 @@
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from unittest.mock import patch
 
 import requests
 from django.test import SimpleTestCase
 
-from .registration import BOOTSTRAP, lookup_registration, registry_urls
+from .registration import BOOTSTRAP, expiry_label, lookup_registration, registry_urls
+
+
+class ExpiryTests(SimpleTestCase):
+    def test_calendar_days(self):
+        today = date(2028, 2, 29)
+        for offset, label in [
+            (-2, "2 days ago"), (-1, "1 day ago"), (0, "Today"),
+            (1, "1 day left"), (30, "30 days left"),
+        ]:
+            with self.subTest(offset=offset):
+                self.assertEqual(expiry_label(today + timedelta(days=offset), today), label)
+
+    def test_missing_date(self):
+        self.assertEqual(expiry_label(None, date(2028, 1, 1)), "")
 
 
 @patch("checker.registration.fetch_json")
@@ -33,6 +47,15 @@ class RegistrationTests(SimpleTestCase):
         self.assertEqual(info["registrar"], "Registry Ltd")
         self.assertEqual(info["age_days"], 500)
         self.assertEqual(info["expires"].isoformat(), "2030-06-30")
+
+    def test_expiry_report(self, fetch):
+        fetch.side_effect = [self.index, {"ldhName": "example.uk", "events": [
+            {"eventAction": "expiration", "eventDate": "2030-07-01T01:00:00+02:00"},
+        ]}]
+        with patch("checker.registration.datetime", wraps=datetime) as clock:
+            clock.now.return_value = datetime(2030, 6, 29, 23, 55, tzinfo=timezone.utc)
+            info = lookup_registration("example.uk")
+        self.assertEqual(info["expiry_label"], "1 day left")
 
     def test_unknown_suffix(self, fetch):
         self.assertIn("error", lookup_registration("host.invalid"))
@@ -68,6 +91,12 @@ class RegistrationViewTests(SimpleTestCase):
         response = self.client.post("/", {"address": "https://shop.example.org/path"})
         self.assertContains(response, "<dd>0</dd>")
         self.assertContains(response, "<code>example.org</code>")
+
+    def test_expiry_display(self, registration, addresses):
+        registration.return_value = {"expires": date(2030, 1, 1), "expiry_label": "Today"}
+        response = self.client.post("/", {"address": "example.org"})
+        self.assertContains(response, "2030-01-01")
+        self.assertContains(response, "<small>Today</small>")
 
     def test_dns_survives_registry_error(self, registration, addresses):
         from .addresses import AddressResult

@@ -34,7 +34,11 @@
             <dt>Registered on</dt><dd>{{ registration.created|date:"Y-m-d"|default:"Unavailable" }}</dd>
             <dt>Age in days</dt><dd>{{ registration.age_days|default_if_none:"Unavailable" }}</dd>
             <dt>Registrar</dt><dd>{{ registration.registrar|default:"Unavailable" }}</dd>
-            <dt>Expires on</dt><dd>{{ registration.expires|date:"Y-m-d"|default:"Unavailable" }}</dd>
+            <dt>Expiry date</dt>
+            <dd>
+              {{ registration.expires|date:"Y-m-d"|default:"Unavailable" }}
+              {% if registration.expiry_label %}<small>{{ registration.expiry_label }}</small>{% endif %}
+            </dd>
           </dl>
           <p class="source">Registration data comes from RDAP. All dates use UTC.</p>
         {% endif %}

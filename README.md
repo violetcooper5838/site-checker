@@ -37,7 +37,7 @@ The app rejects IP literals and URLs containing credentials. It strips the port,
 
 **DNS.** The system resolver has two seconds per record type. The report distinguishes missing records from timeouts and other errors. NXDOMAIN ends the DNS lookup. An IP address alone cannot establish whether a site is online.
 
-**Registration.** The app uses the Public Suffix List bundled with `tldextract` to identify the registrable domain. Update the package to refresh the list. The app loads IANA’s HTTPS RDAP server directory once per process and caches it until restart. Dates and age use UTC calendar days. A domain can be older than the website. DNS results remain available if a registry is unreachable or lacks RDAP support.
+**Registration.** The app uses the Public Suffix List bundled with `tldextract` to identify the registrable domain. Update the package to refresh the list. The app loads IANA’s HTTPS RDAP server directory once per process and caches it until restart. The report shows how many calendar days remain until the reported expiry date, whether it falls today, or how many days have passed since then. All calculations use UTC. A domain can be older than the website. DNS results remain available if a registry is unreachable or lacks RDAP support.
 
 ### Optional IP databases
 
@@ -99,7 +99,7 @@ python manage.py runserver 127.0.0.1:8000
 
 **DNS.** Системному резолверу отводится две секунды на каждый тип записи. Отсутствие записи, тайм-аут и другие ошибки отображаются отдельно. Ответ NXDOMAIN завершает проверку DNS. Наличие IP-адреса само по себе не подтверждает доступность сайта.
 
-**Регистрация.** Приложение определяет регистрируемый домен по списку Public Suffix List из пакета `tldextract`. Для обновления списка обновите пакет. Приложение загружает справочник HTTPS-серверов RDAP с IANA и хранит его в памяти до перезапуска процесса. Даты и возраст рассчитываются по календарным дням UTC. Домен может быть старше сайта. Если реестр недоступен или не поддерживает RDAP, результаты DNS остаются в отчёте.
+**Регистрация.** Приложение определяет регистрируемый домен по списку Public Suffix List из пакета `tldextract`. Для обновления списка обновите пакет. Приложение загружает справочник HTTPS-серверов RDAP с IANA и хранит его в памяти до перезапуска процесса. Рядом с датой окончания регистрации указано, сколько дней осталось или прошло. Если дата совпадает с текущей, появится отметка «Today». Расчёт ведётся по календарным дням UTC. Домен может быть старше сайта. Если реестр недоступен или не поддерживает RDAP, результаты DNS остаются в отчёте.
 
 ### Дополнительные базы IP-адресов
 
